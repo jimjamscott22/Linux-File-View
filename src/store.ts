@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { homeDir, listDir, parentDir, resolveDir } from "./api";
-import type { AppError, AppState, ListOptions, SortKey } from "./types";
+import { entryInfo, homeDir, listDir, parentDir, resolveDir } from "./api";
+import type { AppError, AppState, DirEntry, ListOptions, SortKey } from "./types";
 
 interface Actions {
   initialize: () => Promise<void>;
@@ -9,6 +9,7 @@ interface Actions {
   goParent: () => Promise<void>;
   goHome: () => Promise<void>;
   enter: () => Promise<void>;
+  inspectEntry: (entry: DirEntry | undefined) => void | (() => void);
   moveCursor: (delta: number) => void;
   selectIndex: (index: number) => void;
   selectFirst: () => void;
@@ -108,6 +109,31 @@ export const useFileStore = create<FileStore>((set, get) => ({
     if (entry?.kind === "directory" || entry?.symlinkTargetKind === "directory") {
       await get().navigate(entry.path);
     }
+  },
+  inspectEntry: (entry) => {
+    if (get().info !== null) set({ info: null });
+    if (!entry) return;
+
+    let active = true;
+    // Comparing the row also invalidates requests when a refresh reloads the same path.
+    const isCurrent = () => {
+      const { entries, cursor } = get();
+      return active && entries[cursor] === entry;
+    };
+    const timer = window.setTimeout(async () => {
+      if (!isCurrent()) return;
+      try {
+        const info = await entryInfo(entry.path);
+        if (isCurrent()) set({ info });
+      } catch (error) {
+        if (isCurrent()) set({ error: asAppError(error) });
+      }
+    }, 120);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   },
   moveCursor: (delta) => set((state) => ({
     cursor: Math.max(0, Math.min(state.entries.length - 1, state.cursor + delta)),

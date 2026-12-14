@@ -1,5 +1,6 @@
 use serde::Serialize;
 use std::io;
+use std::path::Path;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ErrorKind {
@@ -71,6 +72,12 @@ impl AppError {
             kind,
             message: message.into(),
         }
+    }
+
+    pub fn from_io_at(error: io::Error, path: &Path) -> Self {
+        let mut error = Self::from(error);
+        error.message = format!("{}: {}", error.message, path.display());
+        error
     }
 }
 

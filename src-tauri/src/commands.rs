@@ -1,5 +1,5 @@
 use crate::error::{AppError, ErrorKind};
-use crate::model::{DirEntry, ListOptions};
+use crate::model::{DirEntry, EntryInfo, ListOptions};
 use crate::{path, read};
 use std::path::Path;
 
@@ -22,6 +22,22 @@ pub fn list_dir(path: String, options: ListOptions) -> Result<Vec<DirEntry>, App
         error.message = format!("{}: {}", error.message, canonical.display());
         error
     })
+}
+
+#[tauri::command]
+pub async fn entry_info(path: String) -> Result<EntryInfo, AppError> {
+    let requested = path.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let canonical = path::canonicalize_entry(&path)?;
+        read::entry_info(&canonical)
+    })
+    .await
+    .map_err(|error| {
+        AppError::new(
+            ErrorKind::Io,
+            format!("Could not read {requested}: {error}"),
+        )
+    })?
 }
 
 #[tauri::command]

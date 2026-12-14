@@ -18,6 +18,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::resolve_dir,
             commands::list_dir,
+            commands::entry_info,
             commands::home_dir,
             commands::parent_dir,
         ])

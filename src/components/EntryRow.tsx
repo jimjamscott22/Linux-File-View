@@ -6,7 +6,7 @@ export function EntryRow({ entry, active, onClick, onOpen }: Props) {
   const size = entry.kind === "directory" ? "—" : formatSize(entry.size);
   const modified = entry.modifiedMs === null ? "—" : new Date(entry.modifiedMs).toLocaleString("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
   return <div role="row" aria-selected={active} onClick={onClick} onDoubleClick={onOpen}
-    className={`grid grid-cols-[minmax(16rem,1fr)_6rem_11rem] gap-4 px-5 py-1 cursor-default whitespace-nowrap ${active ? "bg-emerald-400 text-slate-950" : "hover:bg-slate-800"}`}>
+    className={`entry-grid py-1 cursor-default ${active ? "bg-emerald-400 text-slate-950" : "hover:bg-slate-800"}`}>
     <span role="cell" className="truncate">{isDirectory ? "▸ " : "  "}{entry.name}{entry.isSymlink ? " @" : ""}</span>
     <span role="cell" className="text-right">{size}</span>
     <span role="cell" className="text-right">{modified}</span>

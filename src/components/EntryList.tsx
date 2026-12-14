@@ -7,7 +7,7 @@ export function EntryList({ entries, cursor, onSelect, onOpen }: Props) {
   const activeRef = useRef<HTMLDivElement>(null);
   useEffect(() => { activeRef.current?.scrollIntoView({ block: "nearest" }); }, [cursor]);
   return <section className="min-h-0 overflow-auto" role="table" aria-label="Directory entries">
-    <div role="row" className="grid grid-cols-[minmax(16rem,1fr)_6rem_11rem] gap-4 px-5 py-2 border-b border-slate-700 text-slate-400 whitespace-nowrap">
+    <div role="row" className="entry-grid py-2 border-b border-slate-700 text-slate-400">
       <span role="columnheader">NAME</span><span role="columnheader" className="text-right">SIZE</span><span role="columnheader" className="text-right">MODIFIED</span>
     </div>
     {entries.length === 0 && <p className="px-5 py-4 text-slate-500">No entries</p>}

@@ -2,17 +2,31 @@ use crate::error::{AppError, ErrorKind};
 use std::path::{Path, PathBuf};
 
 pub fn canonicalize_existing(input: &str) -> Result<PathBuf, AppError> {
-    if input.is_empty() || input.contains('\0') || !Path::new(input).is_absolute() {
+    let path = validate_absolute(input)?;
+    std::fs::canonicalize(path).map_err(|error| AppError::from_io_at(error, path))
+}
+
+pub fn canonicalize_entry(input: &str) -> Result<PathBuf, AppError> {
+    let path = validate_absolute(input)?;
+    // Preserve a final symlink, while respecting directory syntax such as "/link/".
+    let canonical = match (path.parent(), input.rsplit('/').next()) {
+        (Some(parent), Some(name)) if !matches!(name, "" | "." | "..") => {
+            std::fs::canonicalize(parent).map(|parent| parent.join(name))
+        }
+        _ => std::fs::canonicalize(path),
+    };
+    canonical.map_err(|error| AppError::from_io_at(error, path))
+}
+
+fn validate_absolute(input: &str) -> Result<&Path, AppError> {
+    let path = Path::new(input);
+    if input.is_empty() || input.contains('\0') || !path.is_absolute() {
         return Err(AppError::new(
             ErrorKind::InvalidPath,
             format!("Invalid path: {input:?}"),
         ));
     }
-    std::fs::canonicalize(input).map_err(|error| {
-        let mut app_error = AppError::from(error);
-        app_error.message = format!("{}: {input}", app_error.message);
-        app_error
-    })
+    Ok(path)
 }
 
 pub fn canonicalize_new_target(parent: &str, name: &str) -> Result<PathBuf, AppError> {
